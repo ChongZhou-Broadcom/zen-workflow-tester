@@ -24,7 +24,7 @@ import { alertEmitter } from "../../Header";
 import { createTheme } from '@mui/material/styles';
 import {stages} from "../../configuration-wizard/Wizard";
 import { setActiveStep } from "../progress/activeStepSlice";
-import { TYPE_YAML, TYPE_OUTPUT, JCL_UNIX_SCRIPT_OK, FALLBACK_YAML, ajv, INIT_STAGE_LABEL, INSTALL_STAGE_LABEL} from '../../common/Utils';
+import { sanitizeOldStyleAnchors, TYPE_YAML, TYPE_OUTPUT, JCL_UNIX_SCRIPT_OK, FALLBACK_YAML, ajv, INIT_STAGE_LABEL, INSTALL_STAGE_LABEL} from '../../common/Utils';
 import { getStageDetails, getSubStageDetails } from "../../../../services/StageDetails"; 
 import { getProgress, setDatasetInstallationState, getDatasetInstallationState, getInstallationTypeStatus, updateSubStepSkipStatus, getInstallationArguments, datasetInstallationStatus, isInitializationStageComplete } from "../progress/StageProgressStatus";
 import { DatasetInstallationState } from "../../../../types/stateInterfaces";
@@ -66,7 +66,7 @@ const Installation = () => {
   let timer: any;
   const [installationType] = useState(getInstallationTypeStatus().installationType);
 
-  const [validate] = useState(() => ajv.getSchema("https://zowe.org/schemas/v3/server-base") || ajv.compile(setupSchema));
+  const [validate] = useState(() => ajv.getSchema("https://zowe.org/schemas/v3/server-base") || ajv.compile(sanitizeOldStyleAnchors(setupSchema)));
 
   useEffect(() => {
     stageStatusRef.current = stageStatus;
@@ -85,7 +85,7 @@ const Installation = () => {
       if(nextPosition) nextPosition.scrollIntoView({behavior: 'smooth'});
     }
 
-    if(installationArgs != undefined && !installationArgs.dryRunMode){
+    if(installationArgs != undefined && !installationArgs.previewMode){
       window.electron.ipcRenderer.getConfig().then((res: IResponse) => {
         function mergeInstallationArgsAndYaml(yaml: any){
           let yamlObj = JSON.parse(JSON.stringify(yaml));
@@ -271,7 +271,7 @@ const Installation = () => {
     event.preventDefault();
     dispatch(setLoading(true));
     // FIXME: runtime dir is hardcoded, fix there and in InstallActions.ts - Unpax and Install functions
-    if(!installationArgs.dryRunMode){
+    if(!installationArgs.previewMode){
     Promise.all([
       window.electron.ipcRenderer.setConfigByKeyAndValidate('zowe.setup.dataset', setupYaml),
     ]).then(async () => {
